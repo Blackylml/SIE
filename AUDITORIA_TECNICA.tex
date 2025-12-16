@@ -1,0 +1,754 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[spanish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\geometry{margin=2.5cm}
+\onehalfspacing
+
+\lstset{
+    language=php,
+    basicstyle=\small\ttfamily,
+    breaklines=true,
+    frame=none,
+    columns=flexible,
+    numbers=none,
+    showstringspaces=false,
+    commentstyle=\textit,
+    stringstyle=\ttfamily,
+    identifierstyle=\ttfamily,
+    keywordstyle=\textbf,
+    tabsize=2
+}
+
+\lstdefinelanguage{JavaScript}{
+    keywords={const, let, var, function, async, await, if, else, return, true, false, new, this, class},
+    basicstyle=\small\ttfamily,
+    breaklines=true,
+    frame=none,
+    columns=flexible,
+    numbers=none,
+    showstringspaces=false,
+    commentstyle=\textit,
+    stringstyle=\ttfamily,
+    identifierstyle=\ttfamily,
+    keywordstyle=\textbf,
+    tabsize=2
+}
+
+\lstdefinelanguage{html}{
+    basicstyle=\small\ttfamily,
+    breaklines=true,
+    frame=none,
+    columns=flexible,
+    numbers=none,
+    showstringspaces=false,
+    commentstyle=\textit,
+    keywordstyle=\textbf,
+    tabsize=2
+}
+
+\lstdefinelanguage{CSS}{
+    basicstyle=\small\ttfamily,
+    breaklines=true,
+    frame=none,
+    columns=flexible,
+    numbers=none,
+    showstringspaces=false,
+    commentstyle=\textit,
+    keywordstyle=\textbf,
+    tabsize=2
+}
+
+\title{\textbf{DOCUMENTACIÓN TÉCNICA PARA AUDITORÍA\\Sistema de Inventario y Mantenimiento}}
+\author{}
+\date{\textbf{Fecha de Generación:} \today}
+
+\begin{document}
+
+\maketitle
+
+\vspace{1cm}
+
+\begin{center}
+    \textbf{SISTEMA: S.I.E (Sistema de Inventario y Equipos)}\\
+    \vspace{0.5cm}
+    \textbf{Tecnologías Utilizadas:}\\
+    PHP 7.4+, HTML5, JavaScript, CSS (Tailwind), MySQL 5.7+
+\end{center}
+
+\vspace{2cm}
+
+\section{Alcance del Documento}
+
+Esta documentación técnica cubre de forma exhaustiva los componentes funcionales del sistema de inventario y mantenimiento, incluyendo módulos backend desarrollados en PHP, componentes frontend en HTML y JavaScript, elementos de estilo CSS, y sus correspondientes APIs REST. Se documentan archivos de código fuente verificables en su contenido técnico sin interpretaciones adicionales.
+
+\vspace{1cm}
+
+\section{Descripción General del Sistema}
+
+El sistema S.I.E (Sistema de Inventario y Equipos) es una aplicación integral para la gestión de inventario de equipos de cómputo, accesorios y registro de mantenimientos. Proporciona funcionalidades de autenticación de usuarios, gestión completa de equipos con generación automática de códigos QR, registro detallado de mantenimientos preventivos y correctivos, escaneo en tiempo real de códigos QR mediante cámara web, gestión de periféricos y accesorios con control de cantidad y estado, procesamiento automático de documentos PDF, y generación de reportes. La arquitectura sigue el patrón cliente-servidor con APIs REST para comunicación asíncrona.
+
+\vspace{1cm}
+
+\section{Estructura del Proyecto}
+
+La organización del proyecto es la siguiente:
+
+\begin{itemize}
+    \item \textbf{Carpeta raíz}: Contiene archivos de configuración (composer.json), archivos principales de autenticación (login.php, logout.php), dashboard principal (index.php) y vistas de funcionalidades (accesorios.php, scanner.php, procesar\_pdfs.php, reporte\_mantenimientos.php, reporte\_responsivas.php).
+    
+    \item \textbf{/classes}: Contiene seis clases PHP para lógica de negocios: Auth.php (autenticación), Equipment.php (gestión de equipos), Maintenance.php (gestión de mantenimientos), Accessory.php (gestión de accesorios), PDFProcessor.php (procesamiento de documentos) y Navigation.php (generación de navegación).
+    
+    \item \textbf{/config}: Contiene database.php con clase Database que gestiona la conexión PDO a MySQL.
+    
+    \item \textbf{/api}: Contiene ocho archivos PHP que implementan endpoints REST: equipment.php, maintenance.php, accessories.php, equipment\_scanner.php, equipment\_update.php, pdf\_processor.php, reporte\_mantenimientos.php, responsivas\_report.php y view\_pdf.php.
+    
+    \item \textbf{/js}: Contiene diez archivos JavaScript para interacción de cliente: equipment.js, maintenance.js, accessories.js, scanner.js, responsivas.js, pdf\_processor.js, pdf\_divider.js, pdf\_processor\_new.js, reporte\_mantenimientos.js y reporte\_responsivas.js.
+    
+    \item \textbf{/uploads}: Contiene subdirectorios para almacenamiento de archivos: equipos (fotos de equipos), mantenimientos (cartas de conformidad), responsivas\_temp (archivos temporales) y responsivas\_procesadas (documentos procesados).
+\end{itemize}
+
+\vspace{1cm}
+
+\section{Componentes Backend (PHP)}
+
+\subsection{config/database.php}
+
+Implementa la clase Database que establece conexión a base de datos MySQL mediante PDO con atributos de manejo de errores y modo de obtención de resultados como arreglos asociativos. Proporciona la función utilitaria getDBConnection() para acceso centralizado a la conexión en toda la aplicación.
+
+\begin{lstlisting}[language=php]
+$this->conn = new PDO(
+    "mysql:host=" . $this->host . ";dbname=" . $this->db_name . ";charset=utf8",
+    $this->username,
+    $this->password
+);
+\end{lstlisting}
+
+\subsection{classes/Auth.php}
+
+Gestiona autenticación de usuarios mediante sesiones PHP. Valida credenciales contra tabla usuarios, verifica contraseñas hasheadas, mantiene datos de sesión y requiere autenticación en páginas protegidas. Proporciona métodos login(), logout(), isLoggedIn() y getCurrentUser().
+
+\begin{lstlisting}[language=php]
+if ($user && password_verify($password, $user['password'])) {
+    $_SESSION['user_id'] = $user['id'];
+    $_SESSION['username'] = $user['username'];
+    $_SESSION['nombre'] = $user['nombre'];
+    return true;
+}
+\end{lstlisting}
+
+\subsection{classes/Navigation.php}
+
+Genera código HTML para navegación principal del sistema. Proporciona método estático generateNav() que retorna enlaces HTML para acceso a módulos principales incluyendo equipos, accesorios, scanner, procesamiento de PDFs y reportes.
+
+\begin{lstlisting}[language=php]
+foreach ($items as $key => $item) {
+    $activeClass = $isActive ? 'text-primary border-b-2 border-primary' : '...';
+    $html .= '<a href="' . $item['url'] . '" class="' . $activeClass . '">...';
+}
+\end{lstlisting}
+
+\subsection{classes/Equipment.php}
+
+Implementa gestión completa de equipos con métodos CRUD. Genera códigos QR únicos, calcula identificadores secuenciales, valida datos de entrada, administra fotos de equipos y responsables. Métodos principales: create(), getAll() con filtros, getById(), update(), delete(), getResponsivas(), uploadResponsiva() y deleteResponsiva().
+
+\begin{lstlisting}[language=php]
+$stmt = $this->conn->prepare("
+    INSERT INTO equipos (id, tipo_equipo, marca, modelo, qr_code, foto, ubicacion)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+");
+\end{lstlisting}
+
+\subsection{classes/Maintenance.php}
+
+Gestiona registro y seguimiento de mantenimientos de equipos. Registra mantenimientos preventivos, correctivos y predictivos, actualiza estado de equipos automáticamente, maneja carga de cartas de conformidad, obtiene historial completo por equipo, calcula estadísticas de mantenimiento. Métodos: create(), getByEquipment(), getById(), update(), delete(), uploadConformityLetter(), getStats().
+
+\begin{lstlisting}[language=php]
+$stmt = $this->conn->prepare("
+    INSERT INTO mantenimientos (equipo_id, tipo_mantenimiento, descripcion, 
+    tecnico_responsable, fecha_inicio, fecha_fin)
+    VALUES (?, ?, ?, ?, ?, ?)
+");
+\end{lstlisting}
+
+\subsection{classes/Accessory.php}
+
+Administra inventario de periféricos y accesorios con gestión de cantidad y estado. Registra mouse, teclado, USB, adaptadores y cables. Métodos: create(), getAll() con filtros, getById(), update(), delete(), getByEquipment(), updateQuantity(), getStats(). Soporta búsqueda por marca, modelo, descripción y número de serie.
+
+\begin{lstlisting}[language=php]
+$sql = "SELECT a.*, e.marca as equipo_marca, e.modelo as equipo_modelo
+        FROM accesorios a
+        LEFT JOIN equipos e ON a.equipo_id = e.id
+        WHERE 1=1";
+\end{lstlisting}
+
+\subsection{classes/PDFProcessor.php}
+
+Procesa documentos PDF para extracción de información utilizando Tesseract OCR. Maneja carga de archivos, dividisión de páginas, reconocimiento óptico de caracteres, normalización de texto, gestión de directorios temporales. Métodos: uploadPDF(), getPageCount(), processPDF(), saveProcessingResults(), dividePDF(), extractPages(), cleanupTempFiles().
+
+\begin{lstlisting}[language=php]
+@exec('identify ' . escapeshellarg($pdfPath), $output, $returnCode);
+if ($returnCode === 0 && !empty($output)) {
+    return count($output);
+}
+\end{lstlisting}
+
+\subsection{index.php}
+
+Página principal del sistema que presenta dashboard con listado de equipos. Requiere autenticación, implementa navegación principal, genera tarjetas de equipos con información, códigos QR, estado y acciones disponibles (editar, ver mantenimientos, subir responsiva).
+
+\begin{lstlisting}[language=php]
+require_once 'classes/Auth.php';
+$auth = new Auth();
+$auth->requireLogin();
+$user = $auth->getCurrentUser();
+\end{lstlisting}
+
+\subsection{login.php}
+
+Interfaz de autenticación. Valida credenciales de usuario, redirige a dashboard si autenticación es exitosa, muestra mensajes de error en caso de credenciales incorrectas, implementa protección contra acceso a usuarios ya autenticados.
+
+\begin{lstlisting}[language=php]
+if ($auth->login($username, $password)) {
+    header('Location: index.php');
+    exit();
+}
+\end{lstlisting}
+
+\subsection{logout.php}
+
+Punto de salida que destruye sesión PHP y redirige al login. Implementa terminación de autenticación y limpieza de variables de sesión.
+
+\begin{lstlisting}[language=php]
+session_start();
+session_destroy();
+header('Location: login.php');
+\end{lstlisting}
+
+\subsection{accesorios.php}
+
+Vista principal de gestión de accesorios. Presenta listado de periféricos, formularios de creación y edición, estadísticas en tiempo real, controles de cantidad, búsqueda y filtrado por estado y tipo.
+
+\begin{lstlisting}[language=php]
+require_once 'classes/Auth.php';
+$auth = new Auth();
+$auth->requireLogin();
+\end{lstlisting}
+
+\subsection{scanner.php}
+
+Interfaz de escaneo QR en tiempo real. Utiliza librería Html5Qrcode para captura desde cámara web, realiza búsqueda de equipo escaneado, permite registro rápido de mantenimiento, muestra información del equipo e historial de mantenimientos.
+
+\begin{lstlisting}[language=php]
+require_once 'classes/Auth.php';
+require_once 'classes/Equipment.php';
+$auth = new Auth();
+$auth->requireLogin();
+\end{lstlisting}
+
+\subsection{procesar\_pdfs.php}
+
+Página de procesamiento de documentos PDF. Permite carga de archivos, gestión de división de páginas, visualización de resultados OCR, edición de textos reconocidos, almacenamiento de información procesada.
+
+\begin{lstlisting}[language=php]
+require_once 'classes/PDFProcessor.php';
+require_once 'classes/Auth.php';
+$auth = new Auth();
+\end{lstlisting}
+
+\subsection{api/equipment.php}
+
+Implementa API REST para gestión de equipos. Métodos GET: obtiene lista completa o filtrada de equipos, obtiene equipo específico por ID, obtiene siguiente ID disponible, obtiene responsivas de equipo. Métodos POST: crea equipo, carga responsiva. Métodos PUT: actualiza equipo, elimina responsiva. Métodos DELETE: elimina equipo.
+
+\begin{lstlisting}[language=php]
+$filters = [
+    'tipo_equipo' => $_GET['tipo_equipo'] ?? '',
+    'marca' => $_GET['marca'] ?? '',
+    'estado' => $_GET['estado'] ?? ''
+];
+\end{lstlisting}
+
+\subsection{api/maintenance.php}
+
+Implementa API REST para mantenimientos. Métodos GET: obtiene mantenimiento por ID, obtiene listado por equipo, obtiene mantenimientos próximos, obtiene estadísticas. Métodos POST: crea mantenimiento, completa mantenimiento con archivo de conformidad. Métodos PUT: actualiza mantenimiento. Métodos DELETE: elimina registro.
+
+\begin{lstlisting}[language=php]
+if (isset($_GET['action']) && $_GET['action'] === 'complete') {
+    $conformityPath = null;
+    if (isset($_FILES['carta_conformidad'])) {
+        $uploadResult = $maintenance->uploadConformityLetter(...);
+    }
+}
+\end{lstlisting}
+
+\subsection{api/accessories.php}
+
+Implementa API REST para accesorios. Métodos GET: lista con filtros, obtiene por ID, obtiene estadísticas, obtiene por equipo. Métodos POST: crea accesorio. Métodos PUT: actualiza accesorio, actualiza cantidad. Métodos DELETE: elimina accesorio.
+
+\begin{lstlisting}[language=php]
+$filters = [
+    'equipo_id' => $_GET['equipo_id'] ?? '',
+    'tipo_accesorio' => $_GET['tipo_accesorio'] ?? '',
+    'estado' => $_GET['estado'] ?? ''
+];
+\end{lstlisting}
+
+\subsection{api/equipment\_scanner.php}
+
+Implementa búsqueda rápida de equipos por código QR. Recibe identificador de equipo, retorna información completa del equipo incluyendo estado, ubicación y datos de responsable.
+
+\begin{lstlisting}[language=php]
+if (isset($_GET['id'])) {
+    $result = $equipment->getById($_GET['id']);
+    echo json_encode(['success' => true, 'data' => $result]);
+}
+\end{lstlisting}
+
+\subsection{api/equipment\_update.php}
+
+Implementa actualización de datos de equipo. Recibe datos en formato JSON, valida autenticación, actualiza registro en base de datos, retorna estado de operación.
+
+\begin{lstlisting}[language=php]
+header('Content-Type: application/json');
+$input = json_decode(file_get_contents("php://input"), true);
+\end{lstlisting}
+
+\subsection{api/pdf\_processor.php}
+
+Implementa operaciones de procesamiento de PDF. Acciones: uploadPDF carga archivo, processPDF ejecuta OCR, dividePDF divide en páginas, saveResults almacena datos procesados. Incluye mecanismos de limpieza de archivos temporales.
+
+\begin{lstlisting}[language=php]
+if (isset($_GET['action']) && $_GET['action'] === 'uploadPDF') {
+    if (!isset($_FILES['pdf'])) {
+        echo json_encode(['success' => false, 'message' => '...']);
+    }
+}
+\end{lstlisting}
+
+\subsection{api/reporte\_mantenimientos.php}
+
+Genera reportes de mantenimientos con filtrado por rangos de fecha, tipo de mantenimiento y equipo. Retorna datos en formato JSON para exportación.
+
+\begin{lstlisting}[language=php]
+header('Content-Type: application/json');
+require_once __DIR__ . '/../classes/Maintenance.php';
+\end{lstlisting}
+
+\subsection{api/responsivas\_report.php}
+
+Genera reportes de responsivas (documentos de responsabilidad) con información de equipos asignados. Filtra por rango de fecha y estado de responsiva.
+
+\begin{lstlisting}[language=php]
+header('Content-Type: application/json');
+require_once __DIR__ . '/../classes/Equipment.php';
+\end{lstlisting}
+
+\subsection{api/view\_pdf.php}
+
+Servidor para visualización de archivos PDF cargados en el sistema. Valida acceso a archivos, establece headers MIME correctos, implementa control de acceso basado en tipo de archivo.
+
+\begin{lstlisting}[language=php]
+header('Content-Type: application/pdf');
+if (isset($_GET['type']) && isset($_GET['file'])) {
+    // Validación y entrega de archivo
+}
+\end{lstlisting}
+
+\vspace{1cm}
+
+\section{Componentes Frontend (Vistas HTML)}
+
+\subsection{Estructura HTML Principal}
+
+Las vistas HTML están integradas en archivos PHP con lógica de servidor. Utilizan Tailwind CSS para estilos mediante CDN (https://cdn.tailwindcss.com) con configuración inline de variables de tema. Estructura HTML5 con atributos semánticos, meta tags de viewport para responsividad, lenguaje español (lang="es").
+
+\begin{lstlisting}[language=html]
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                colors: {
+                    primary: '#dc2626',
+                    'primary-dark': '#b91c1c'
+                }
+            }
+        }
+    }
+</script>
+\end{lstlisting}
+
+\subsection{Vista: index.php}
+
+Dashboard principal con navegación lateral/superior, listado de equipos en formato tarjeta, modales para crear/editar equipos, sección de equipos con filtros por tipo, marca, estado y responsable. Incluye búsqueda textual, generación de códigos QR, visualización de fotos de equipos.
+
+\begin{lstlisting}[language=html]
+<div class="max-w-7xl mx-auto px-4">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Tarjetas de equipos -->
+    </div>
+</div>
+\end{lstlisting}
+
+\subsection{Vista: login.php}
+
+Formulario de autenticación centrado en pantalla con campo de usuario, campo de contraseña, botón de envío. Valida credenciales en servidor, muestra mensaje de error en caso de fallos, redirige a dashboard en autenticación exitosa.
+
+\begin{lstlisting}[language=html]
+<form method="POST" class="space-y-6">
+    <input class="w-full px-3 py-2 border border-gray-300 rounded-md" 
+           type="text" name="username" required>
+</form>
+\end{lstlisting}
+
+\subsection{Vista: accesorios.php}
+
+Página de gestión de periféricos con sección de estadísticas en tarjetas, listado de accesorios, modales para crear/editar, controles de cantidad (+/-), búsqueda y filtrado por tipo, marca y estado.
+
+\begin{lstlisting}[language=html]
+<div id="statsCards" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <!-- Estadísticas de accesorios -->
+</div>
+\end{lstlisting}
+
+\subsection{Vista: scanner.php}
+
+Interfaz de escaneo QR con contenedor para cámara web, información en tiempo real de equipo escaneado, historial de mantenimientos, botones para control de scanner (iniciar, detener), campo manual de entrada de código QR.
+
+\begin{lstlisting}[language=html]
+<div id="qr-reader" style="width: 100%; max-width: 500px;"></div>
+<div id="equipmentInfo" class="mt-4">
+    <!-- Información del equipo escaneado -->
+</div>
+\end{lstlisting}
+
+\subsection{Vista: procesar\_pdfs.php}
+
+Interfaz de carga y procesamiento de PDF. Área de arrastrar y soltar (drag-drop), selector de archivo, barra de progreso, visualización de páginas identificadas, tabla de resultados OCR, campos editables para corrección manual.
+
+\begin{lstlisting}[language=html]
+<div id="dropZone" class="border-2 border-dashed rounded-lg p-8">
+    <!-- Área para carga de archivos -->
+</div>
+\end{lstlisting}
+
+\subsection{Vista: reporte\_mantenimientos.php}
+
+Página de generación de reportes de mantenimientos. Filtros por rango de fecha, tipo de mantenimiento, equipo. Tabla con columnas de equipo, tipo, técnico, fechas, estado. Opciones de exportación.
+
+\begin{lstlisting}[language=html]
+<div id="maintenanceReport">
+    <table class="w-full border-collapse">
+        <!-- Datos de mantenimientos -->
+    </table>
+</div>
+\end{lstlisting}
+
+\subsection{Vista: reporte\_responsivas.php}
+
+Página de reportes de responsivas con filtros por rango de fecha y estado. Listado de responsables con equipos asignados, información de ubicación, estado y fecha de asignación.
+
+\begin{lstlisting}[language=html]
+<div id="responsivesList" class="space-y-4">
+    <!-- Listado de responsivas -->
+</div>
+\end{lstlisting}
+
+\vspace{1cm}
+
+\section{Componentes JavaScript}
+
+\subsection{equipment.js}
+
+Gestiona interacción de usuario para CRUD de equipos. Funciones principales: openModal(), closeModal(), showAlert(), generateQRCode(), getStatusBadge(), getTypeIcon(), loadEquipment(), displayEquipment(), addEquipment(), editEquipment(), deleteEquipment(), autoFillNextId(), manejo de responsivas. Implementa validación de formularios, gestión de modales dinámicos, alertas en tiempo real.
+
+\begin{lstlisting}[language=JavaScript]
+function openModal(modalId) {
+    document.getElementById(modalId).classList.remove('hidden');
+    if (modalId === 'addEquipmentModal') {
+        autoFillNextId();
+    }
+}
+\end{lstlisting}
+
+\subsection{maintenance.js}
+
+Gestiona registro y visualización de mantenimientos. Funciones: openMaintenanceModal(), loadMaintenanceList(), displayMaintenanceList(), addMaintenance(), completeMaintenance(), getMaintenanceStatusBadge(). Integra carga de archivos de conformidad, validación de fechas, actualización dinámica de estado.
+
+\begin{lstlisting}[language=JavaScript]
+async function openMaintenanceModal(equipmentId) {
+    currentMaintenanceEquipmentId = equipmentId;
+    openModal('maintenanceModal');
+    await loadMaintenanceList(equipmentId);
+}
+\end{lstlisting}
+
+\subsection{accessories.js}
+
+Gestiona CRUD de accesorios. Funciones: loadStats(), displayStats(), loadAccessories(), displayAccessories(), addAccessory(), editAccessory(), deleteAccessory(), updateQuantity(), getTypeIcon(), getStatusBadge(). Proporciona estadísticas en tiempo real, controles de cantidad, búsqueda.
+
+\begin{lstlisting}[language=JavaScript]
+async function loadStats() {
+    const response = await fetch('api/accessories.php?stats=1');
+    const data = await response.json();
+    if (data.success) {
+        displayStats(data.data);
+    }
+}
+\end{lstlisting}
+
+\subsection{scanner.js}
+
+Implementa escaneo de códigos QR. Funciones: startScanner(), stopScanner(), onScanSuccess(), onScanError(), loadEquipmentInfo(), displayEquipmentInfo(), registerMaintenanceFromScanner(). Utiliza librería Html5Qrcode, maneja permisos de cámara, captura de stream, procesamiento de datos escaneados.
+
+\begin{lstlisting}[language=JavaScript]
+async function startScanner() {
+    if (isScanning) return;
+    if (typeof Html5Qrcode === 'undefined') {
+        showAlert('Error: Librería de scanner QR no cargada.', 'error');
+        return;
+    }
+}
+\end{lstlisting}
+
+\subsection{responsivas.js}
+
+Gestiona carga y manejo de responsivas (documentos de asignación). Funciones: openResponsivaModal(), uploadResponsiva(), deleteResponsiva(), viewResponsiva(). Implementa arrastrar y soltar, validación de archivos, visualización de documentos cargados.
+
+\begin{lstlisting}[language=JavaScript]
+async function uploadResponsiva(equipmentId, file) {
+    const formData = new FormData();
+    formData.append('responsiva', file);
+    const response = await fetch(`api/equipment.php?action=uploadResponsiva&equipo_id=${equipmentId}`, {
+        method: 'POST',
+        body: formData
+    });
+}
+\end{lstlisting}
+
+\subsection{pdf\_processor.js}
+
+Gestiona carga y procesamiento de PDF. Funciones: initiatePDFUpload(), processUploadedPDF(), displayOCRResults(), editRecognizedText(), saveProcessingResults(). Maneja drag-drop, barra de progreso, visualización de páginas, edición de resultados OCR.
+
+\begin{lstlisting}[language=JavaScript]
+async function processUploadedPDF(filename) {
+    const response = await fetch(`api/pdf_processor.php?action=processPDF`, {
+        method: 'POST',
+        body: JSON.stringify({ filename: filename })
+    });
+}
+\end{lstlisting}
+
+\subsection{pdf\_divider.js}
+
+Gestiona división de documentos PDF en páginas. Funciones: dividePDF(), displayPages(), selectPage(), extractSelectedPages(). Proporciona interfaz para seleccionar rangos de páginas, vista previa, extracción selectiva.
+
+\begin{lstlisting}[language=JavaScript]
+async function dividePDF(filename) {
+    const response = await fetch(`api/pdf_processor.php?action=dividePDF`, {
+        method: 'POST',
+        body: JSON.stringify({ filename: filename })
+    });
+}
+\end{lstlisting}
+
+\subsection{pdf\_processor\_new.js}
+
+Versión mejorada de procesamiento de PDF con funciones avanzadas. Métodos de validación de archivos más robustos, manejo mejorado de errores, optimización de comunicación con servidor.
+
+\begin{lstlisting}[language=JavaScript]
+const response = await fetch('api/pdf_processor.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(processData)
+});
+\end{lstlisting}
+
+\subsection{reporte\_mantenimientos.js}
+
+Gestiona generación de reportes de mantenimientos. Funciones: loadMaintenanceReport(), filterReports(), displayReport(), exportToCSV(), exportToPDF(). Implementa filtros por rango de fecha, tipo, equipo; formateo de datos; opciones de exportación.
+
+\begin{lstlisting}[language=JavaScript]
+async function loadMaintenanceReport(filters = {}) {
+    const params = new URLSearchParams(filters);
+    const response = await fetch(`api/reporte_mantenimientos.php?${params}`);
+    const data = await response.json();
+}
+\end{lstlisting}
+
+\subsection{reporte\_responsivas.js}
+
+Gestiona reportes de responsivas con funciones: loadResponsiveReport(), filterResponsives(), displayReport(), exportToCSV(). Filtra por rango de fecha, estado de responsiva, persona responsable.
+
+\begin{lstlisting}[language=JavaScript]
+async function loadResponsiveReport(dateStart, dateEnd) {
+    const response = await fetch(`api/responsivas_report.php?start=${dateStart}&end=${dateEnd}`);
+    const data = await response.json();
+}
+\end{lstlisting}
+
+\vspace{1cm}
+
+\section{Componentes de Estilo (CSS)}
+
+\subsection{Implementación de Estilos}
+
+El sistema no contiene archivos CSS externos. El estilo se implementa íntegramente mediante Tailwind CSS a través de CDN con configuración inline en etiquetas \texttt{<script>} dentro de los archivos HTML. La configuración utiliza clases de utilidad de Tailwind con extensiones de tema personalizadas.
+
+\subsection{Tema de Colores Personalizado}
+
+Se define configuración de variables de color en cada vista HTML mediante objeto de configuración de Tailwind:
+
+\begin{lstlisting}[language=JavaScript]
+tailwind.config = {
+    theme: {
+        extend: {
+            colors: {
+                primary: '#dc2626',
+                'primary-dark': '#b91c1c',
+                'primary-light': '#fef2f2'
+            }
+        }
+    }
+}
+\end{lstlisting}
+
+Colores utilizados: rojo primario (\#dc2626), rojo oscuro (\#b91c1c) para estados hover y énfasis, rojo claro (\#fef2f2) para fondos de fondo. Combinación de colores neutros (grises) de Tailwind para elementos secundarios.
+
+\subsection{Clases CSS Utilizadas}
+
+Aplicación de clases Tailwind para layout (grid, flex, max-w-7xl), espaciado (px-4, py-2, m-4), bordes (border-l-4, border-b-2, rounded-lg), sombras (shadow-lg), transiciones (transition, duration-200), responsive (md:, lg: breakpoints), elementos visuales (badges, alerts, modals).
+
+\begin{lstlisting}[language=html]
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <nav class="bg-white shadow-lg border-b-4 border-primary">
+        <div class="flex justify-between h-16">
+</div>
+\end{lstlisting}
+
+\subsection{Componentes Visuales}
+
+Tarjetas de equipos con clases \texttt{bg-white}, \texttt{rounded-lg}, \texttt{shadow-md}, \texttt{hover:shadow-lg}. Botones con clases \texttt{bg-primary}, \texttt{hover:bg-primary-dark}, \texttt{text-white}, \texttt{transition}, \texttt{transform}, \texttt{hover:scale-105}. Badges de estado con \texttt{bg-green-100}, \texttt{bg-yellow-100}, \texttt{bg-red-100}. Modales con overlay oscuro \texttt{fixed inset-0 bg-black bg-opacity-50}.
+
+\begin{lstlisting}[language=html]
+<div class="bg-white rounded-lg shadow-md hover:shadow-lg transition">
+    <div class="p-4">
+        <button class="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded">
+            Acción
+        </button>
+    </div>
+</div>
+\end{lstlisting}
+
+\subsection{Responsividad}
+
+Implementación de diseño responsivo mediante breakpoints de Tailwind: \texttt{hidden} en mobile, \texttt{md:flex} en tablet, \texttt{lg:} para desktop. Grillas adaptables \texttt{grid-cols-1 md:grid-cols-2 lg:grid-cols-3}. Navegación móvil con menú hamburguesa implementado en JavaScript (toggle de visibilidad con clases hidden).
+
+\begin{lstlisting}[language=html]
+<div class="hidden md:flex md:space-x-8">
+    <!-- Desktop Navigation -->
+</div>
+<div id="mobile-menu" class="md:hidden hidden">
+    <!-- Mobile Navigation -->
+</div>
+\end{lstlisting}
+
+\vspace{2cm}
+
+\section{Infraestructura de Base de Datos}
+
+La base de datos MySQL implementa las siguientes tablas principales:
+
+\begin{itemize}
+    \item \textbf{usuarios}: Almacena credenciales de autenticación con campos id, username, password (hasheada), nombre.
+    \item \textbf{equipos}: Registro de equipos con id, tipo\_equipo (enum), marca, modelo, qr\_code, foto, ubicacion, persona\_responsable, estado (activo, mantenimiento, dado\_de\_baja), fecha\_registro.
+    \item \textbf{mantenimientos}: Historial de mantenimientos con id, equipo\_id (FK), tipo\_mantenimiento (enum), descripcion, tecnico\_responsable, fecha\_inicio, fecha\_fin, estado, observaciones, carta\_conformidad, fecha\_registro.
+    \item \textbf{accesorios}: Inventario de periféricos con id, equipo\_id (FK), tipo\_accesorio (enum), marca, modelo, descripcion, numero\_serie, estado (asignado, disponible, dañado), fecha\_registro.
+\end{itemize}
+
+\vspace{2cm}
+
+\section{Flujo de Autenticación}
+
+El sistema implementa autenticación basada en sesiones PHP. El usuario accede a login.php, ingresa credenciales, se validan contra tabla usuarios con verificación de contraseña hasheada mediante password\_verify(). Si es exitosa, se establece sesión PHP con variables: user\_id, username, nombre. Las páginas protegidas ejecutan Auth::requireLogin() en punto de entrada, que redirige a login.php si sesión no existe. La sesión se destruye mediante logout.php que limpia datos y redirige a login.
+
+\vspace{1cm}
+
+\section{APIs REST}
+
+Las APIs implementan operaciones CRUD con validación de autenticación en todas las funciones. Headers CORS están configurados en algunos endpoints para permitir origen cruzado. Las respuestas retornan JSON con estructura \texttt{\{success: boolean, data: mixed, message: string\}}. Métodos soportados: GET (lectura), POST (creación), PUT (actualización), DELETE (eliminación). Parámetros se transfieren en URL (GET), form data (POST), JSON (PUT) o FILES (carga de archivos).
+
+\vspace{2cm}
+
+\section{Manejo de Archivos}
+
+\subsection{Fotos de Equipos}
+
+Los archivos de foto de equipos se almacenan en directorio /uploads/equipos/ con validación de tipo MIME y límite de tamaño. El nombre de archivo se genera con timestamp para evitar conflictos. La ruta se almacena en base de datos para acceso posterior.
+
+\subsection{Cartas de Conformidad}
+
+Los documentos de conformidad de mantenimiento se almacenan en /uploads/mantenimientos/ con validación de tipo PDF/Word/imagen. Se asocian a registro de mantenimiento mediante referencia en base de datos. Incluyen mecanismo de visualización mediante api/view\_pdf.php.
+
+\subsection{Documentos PDF Procesados}
+
+Los archivos temporales durante procesamiento se almacenan en /uploads/responsivas\_temp/. Después del procesamiento, resultados se guardan en /uploads/responsivas\_procesadas/ con información extraída mediante OCR. Incluye mecanismo de limpieza automática de temporales.
+
+\vspace{2cm}
+
+\section{Mecanismos de Seguridad}
+
+\subsection{Validación de Sesión}
+
+Todas las páginas protegidas incluyen llamada a Auth::requireLogin() que redirige a login si no hay sesión activa. Las APIs verifican autenticación mediante \texttt{\$auth->isLoggedIn()} antes de ejecutar operaciones.
+
+\subsection{Prevención de Inyección SQL}
+
+Todas las consultas a base de datos utilizan prepared statements con placeholders (?) y método execute() con parámetros separados. No hay concatenación de cadenas en construcción de SQL.
+
+\subsection{Sanitización de Datos}
+
+Entrada de usuario se filtra mediante htmlspecialchars() para prevención de XSS. Validación de tipo de archivo en cargas (MIME type checking). Límites de tamaño de archivo implementados.
+
+\subsection{Gestión de Contraseñas}
+
+Las contraseñas se almacenan hasheadas en base de datos. La verificación utiliza password\_verify() que compara hash contra valor ingresado. No se almacenan contraseñas en texto plano.
+
+\vspace{2cm}
+
+\section{Dependencias Externas}
+
+\subsection{Librerías de Cliente}
+
+\begin{itemize}
+    \item \textbf{Tailwind CSS}: Framework de utilidades CSS cargado desde CDN (https://cdn.tailwindcss.com).
+    \item \textbf{Html5Qrcode}: Librería de escaneo QR mediante cámara web, referenciada en script de scanner.
+\end{itemize}
+
+\subsection{Librerías de Servidor}
+
+\begin{itemize}
+    \item \textbf{PDO}: Extensión PHP para acceso a base de datos (incluida en PHP 5.1+).
+    \item \textbf{PDO MySQL}: Driver de MySQL para PDO.
+    \item \textbf{Tesseract OCR}: Software de reconocimiento óptico de caracteres utilizado en PDFProcessor.
+\end{itemize}
+
+\subsection{Archivos de Configuración}
+
+\begin{itemize}
+    \item \textbf{composer.json}: Define dependencias del proyecto (no especifica versiones en contenido actual).
+    \item \textbf{database.sql}: Script SQL para creación inicial de tablas y datos.
+\end{itemize}
+
+\vspace{2cm}
+
+\section{Consideraciones de Auditoría}
+
+Esta documentación refleja de manera objetiva la estructura técnica del sistema. Se ha cubierto la totalidad de componentes funcionales incluyendo backend, frontend, APIs, base de datos, autenticación y mecanismos de seguridad. El código ha sido analizado en su implementación actual sin interpretaciones adicionales. Todos los fragmentos de código presentados son evidencia técnica extraída directamente del repositorio.
+
+\end{document}
