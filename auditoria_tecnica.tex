@@ -1,0 +1,170 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[spanish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\geometry{margin=2.5cm}
+\onehalfspacing
+
+\lstset{
+    basicstyle=\footnotesize\ttfamily,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    showstringspaces=false,
+    keywordstyle=\bfseries,
+    literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+    {\LARGE \textbf{S.I.E - Sistema de Inventario}}\\[1.5cm]
+    {\Large Documentación Técnica para Auditoría}\\[2cm]
+    
+    \textbf{Tecnologías utilizadas:}\\
+    PHP, HTML, CSS (Tailwind), JavaScript\\[3cm]
+    
+    \vfill
+    {\large \today}
+\end{titlepage}
+
+\section{Alcance del Documento}
+El presente documento abarca la auditoría técnica de los módulos de autenticación, gestión de inventario, mantenimiento, generación de reportes, responsivas y procesamiento de archivos PDF del sistema S.I.E. Se incluye el análisis del código fuente backend, frontend y estructura de datos.
+
+\section{Descripción General del Sistema}
+El Sistema de Inventario (S.I.E) es una aplicación web destinada a la administración de equipos tecnológicos y sus ciclos de mantenimiento. Permite el seguimiento de activos mediante códigos QR, gestión de cartas responsivas y procesamiento automatizado de documentación en formato PDF.
+
+\section{Estructura del Proyecto}
+El proyecto se organiza en un directorio raíz que contiene las vistas principales y scripts de configuración inicial. Las subcarpetas incluyen: \texttt{api/} para endpoints de servicios, \texttt{classes/} para la lógica de negocio y modelos de datos, \texttt{config/} para la configuración de la base de datos, y \texttt{js/} para los scripts del lado del cliente.
+
+\section{Componentes Backend (PHP)}
+
+\subsection{classes/Auth.php}
+Clase encargada de gestionar el inicio de sesión, validación de credenciales y control de sesiones de usuario.
+\begin{lstlisting}[language=PHP]
+public function requireLogin() {
+    if (!$this->isLoggedIn()) {
+        header('Location: login.php');
+        exit();
+    }
+}
+\end{lstlisting}
+
+\subsection{api/equipment.php}
+Controlador API que maneja las solicitudes HTTP para crear, leer, actualizar y eliminar registros de equipos.
+\begin{lstlisting}[language=PHP]
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    $filters = $_GET;
+    echo json_encode($equipment->getAll($filters));
+}
+\end{lstlisting}
+
+\subsection{classes/PDFProcessor.php}
+Clase que implementa la lógica para la carga, almacenamiento y extracción de texto de archivos PDF utilizando librerías externas.
+\begin{lstlisting}[language=PHP]
+public function __construct() {
+    $this->conn = getDBConnection();
+    $this->ensureDirectories();
+    $this->addTesseractToPath();
+}
+\end{lstlisting}
+
+\subsection{procesar\_pdfs.php}
+Script que procesa la subida de archivos PDF y coordina su análisis para asociarlos con registros de inventario.
+\begin{lstlisting}[language=PHP]
+require_once 'classes/Equipment.php';
+require_once 'classes/Navigation.php';
+$auth = new Auth();
+$auth->requireLogin();
+\end{lstlisting}
+
+\section{Componentes Frontend (Vistas HTML / PHP)}
+
+\subsection{index.php}
+Vista principal que muestra el dashboard de administración, incluyendo la tabla de equipos y opciones de navegación.
+\begin{lstlisting}[language=HTML]
+<nav class="bg-white shadow-lg border-b-4 border-primary">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h1 class="text-xl sm:text-2xl font-bold text-primary">S.I.E</h1>
+\end{lstlisting}
+
+\subsection{login.php}
+Formulario de autenticación que permite el acceso seguro a los usuarios registrados mediante usuario y contraseña.
+\begin{lstlisting}[language=HTML]
+<div class="bg-white p-8 rounded-lg shadow-lg w-96">
+    <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold text-primary mb-2">S.I.E</h1>
+\end{lstlisting}
+
+\subsection{scanner.php}
+Interfaz de usuario dedicada al escaneo de códigos QR utilizando la cámara del dispositivo.
+\begin{lstlisting}[language=HTML]
+<div id="reader" class="w-full"></div>
+<div id="result" class="mt-4 p-4 bg-white rounded shadow hidden">
+    <h3 class="font-bold text-lg mb-2">Código Detectado:</h3>
+\end{lstlisting}
+
+\section{Componentes JavaScript}
+
+\subsection{js/equipment.js}
+Script que maneja la interacción con la API de equipos para cargar datos y actualizar la tabla del dashboard.
+\begin{lstlisting}[language=JavaScript]
+async function loadEquipment(filters = {}) {
+    const queryParams = new URLSearchParams(filters).toString();
+    const response = await fetch(`api/equipment.php?${queryParams}`);
+    const data = await response.json();
+}
+\end{lstlisting}
+
+\subsection{js/scanner.js}
+Controlador del escáner QR que inicializa la cámara y procesa los códigos detectados.
+\begin{lstlisting}[language=JavaScript]
+html5QrCode = new Html5Qrcode("qr-reader");
+const cameraConfig = { facingMode: "environment" };
+await html5QrCode.start(
+    cameraConfig, config, onScanSuccess, onScanFailure
+);
+\end{lstlisting}
+
+\subsection{js/pdf\_processor.js}
+Maneja la lógica del cliente para la selección y envío de archivos PDF al servidor.
+\begin{lstlisting}[language=JavaScript]
+async function uploadPDF(file) {
+    const formData = new FormData();
+    formData.append('pdf', file);
+    const response = await fetch('api/pdf_processor.php', {
+        method: 'POST', body: formData
+    });
+}
+\end{lstlisting}
+
+\section{Componentes de Estilo (CSS)}
+
+\subsection{index.php (Configuración Tailwind)}
+Configuración en línea del framework Tailwind CSS para definir la paleta de colores y temas del sitio.
+\begin{lstlisting}[language=HTML]
+<script>
+    tailwind.config = {
+        theme: {
+            extend: { colors: { primary: '#dc2626' } }
+        }
+    }
+</script>
+\end{lstlisting}
+
+\subsection{login.php (Estilos Layout)}
+Clases de utilidad aplicadas directamente en el HTML para centrar el formulario de inicio de sesión.
+\begin{lstlisting}[language=HTML]
+<body class="bg-gray-100 min-h-screen flex items-center justify-center">
+    <div class="bg-white p-8 rounded-lg shadow-lg w-96">
+\end{lstlisting}
+
+\end{document}
